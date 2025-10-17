@@ -1,19 +1,18 @@
 import axios from 'axios'
 
-const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:4000'
+const ML_BASE = import.meta.env.VITE_ML_BASE || 'http://localhost:8000'
 
-export async function getClaims(status) {
-  const url = status ? `${API_BASE}/api/claims?status=${encodeURIComponent(status)}` : `${API_BASE}/api/claims`
-  const { data } = await axios.get(url)
-  return data
+export async function mlDetect(texts) {
+  const { data } = await axios.post(`${ML_BASE}/ml/detect`, { texts })
+  return data.claims
 }
 
-export async function getClusters() {
-  const { data } = await axios.get(`${API_BASE}/api/clusters`)
-  return data
+export async function mlCluster(claims) {
+  const { data } = await axios.post(`${ML_BASE}/ml/cluster`, { claims })
+  return data.clusters
 }
 
-export async function verifyClusters(clusters) {
-  const { data } = await axios.post(`${API_BASE}/api/verify`, { clusters })
-  return data
+export async function mlVerify(clusters) {
+  const { data } = await axios.post(`${ML_BASE}/ml/verify`, { clusters })
+  return data.results
 }

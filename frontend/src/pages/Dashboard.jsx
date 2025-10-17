@@ -1,70 +1,49 @@
-import React, { useEffect, useState } from 'react'
-import ClaimCard from '../components/ClaimCard.jsx'
-import ClusterView from '../components/ClusterView.jsx'
-import AgentLog from '../components/AgentLog.jsx'
-import { getClaims, getClusters, verifyClusters } from '../utils/api.js'
+import React, { useState } from 'react'
+import { motion } from 'framer-motion'
+import VerificationForm from '../components/VerificationForm.jsx'
+import ResultCard from '../components/ResultCard.jsx'
+import ExplanationPanel from '../components/ExplanationPanel.jsx'
+import SourceMeter from '../components/SourceMeter.jsx'
+import RumorFeed from '../components/RumorFeed.jsx'
+import TrendingSidebar from '../components/TrendingSidebar.jsx'
+import ReportModal from '../components/ReportModal.jsx'
 
 export default function Dashboard() {
-  const [claims, setClaims] = useState([])
-  const [clusters, setClusters] = useState([])
-  const [statusFilter, setStatusFilter] = useState('')
-  const [logs, setLogs] = useState([])
+  const [result, setResult] = useState(null)
+  const [explanations, setExplanations] = useState([])
+  const [reliability, setReliability] = useState(80)
+  const [reportOpen, setReportOpen] = useState(false)
 
-  async function refresh() {
-    setLogs((l) => ["Fetching claims and clusters...", ...l])
-    const [c1, c2] = await Promise.all([
-      getClaims(statusFilter),
-      getClusters(),
+  function fakePredict(text) {
+    const labels = ['True', 'False', 'Unverified']
+    const label = labels[(text.length + text.charCodeAt(0)) % 3]
+    const confidence = 70 + ((text.length * 7) % 30)
+    const checkedAt = new Date().toLocaleTimeString()
+    setResult({ headline: text, label, confidence, checkedAt })
+    setExplanations([
+      'Matched against recent authoritative reports.',
+      'Cross-checked phrasing with known rumor patterns.',
     ])
-    setClaims(c1)
-    setClusters(c2)
-  }
-
-  useEffect(() => {
-    refresh()
-    const t = setInterval(refresh, 5000)
-    return () => clearInterval(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [statusFilter])
-
-  async function handleVerify() {
-    setLogs((l) => ["Requesting verification for clusters...", ...l])
-    await verifyClusters(clusters.map((c) => ({ clusterId: c.clusterId, text: c.representativeText })))
-    await refresh()
-    setLogs((l) => ["Verification updated.", ...l])
+    setReliability(65 + (text.length % 30))
   }
 
   return (
-    <main className="p-6 grid grid-cols-1 lg:grid-cols-4 gap-6">
-      <section className="lg:col-span-3 space-y-6">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-medium">Rumor Feed</h2>
-          <div className="flex items-center gap-2">
-            <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="bg-gray-900 border border-gray-700 rounded px-2 py-1 text-sm">
-              <option value="">All</option>
-              <option value="True">True</option>
-              <option value="False">False</option>
-              <option value="Mixed">Mixed</option>
-              <option value="Unverified">Unverified</option>
-            </select>
-            <button onClick={handleVerify} className="text-sm bg-indigo-600 hover:bg-indigo-500 rounded px-3 py-1">Verify</button>
-          </div>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {claims.map((claim) => (
-            <ClaimCard key={claim._id || claim.id} claim={claim} />
-          ))}
-        </div>
-
-        <div className="mt-8">
-          <h2 className="text-lg font-medium mb-3">Clusters</h2>
-          <ClusterView clusters={clusters} />
-        </div>
+    <main className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+      <section className="space-y-4">
+        <VerificationForm onSubmit={fakePredict} />
+        <ResultCard result={result} />
+        <ExplanationPanel reasons={explanations} topSource={result ? (result.label === 'True' ? 'PIB' : result.label === 'False' ? 'Reuters' : 'WHO') : undefined} />
+        <SourceMeter score={reliability} />
       </section>
-
-      <aside className="lg:col-span-1">
-        <AgentLog logs={logs} />
-      </aside>
+      <section className="space-y-4">
+        <div className="flex items-center justify-between">
+          <motion.h2 className="text-lg font-medium" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>Live Insights</motion.h2>
+          <button className="text-sm bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 rounded" onClick={() => setReportOpen(true)}>Report a Rumor</button>
+        </div>
+        <RumorFeed />
+        <TrendingSidebar />
+      </section>
+      <ReportModal open={reportOpen} onClose={() => setReportOpen(false)} />
     </main>
   )
 }

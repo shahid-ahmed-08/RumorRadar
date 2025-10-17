@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import List, Optional, Dict, Any
 from datetime import datetime
@@ -7,6 +8,15 @@ from claim_clustering import cluster_claims
 from claim_verification import verify_clusters_logic
 
 app = FastAPI(title="SatyaDoot ML Service", version="0.1.0")
+
+# Enable CORS for local frontend
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 class DetectRequest(BaseModel):
